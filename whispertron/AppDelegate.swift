@@ -42,10 +42,14 @@ extension NSColor {
   }
 }
 
+private enum RecorderCommand {
+  case start
+  case stop
+}
+
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, HotkeyRecorderDelegate {
   private var statusItem: NSStatusItem!
-  private var whisperContext: WhisperContext?
   private var recorder: Recorder?
   private let logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "AppDelegate")
   private let standbyImage: NSImage = {
@@ -70,6 +74,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, HotkeyReco
   private var feedbackWindow: NSWindow?
   private var feedbackImageView: NSImageView?
   private var lastTranscript = ""
+  //@ True from hotkey press until release, interruption, or start failure.
+  private var isRecording = false
+  private var pendingTranscriptions = 0
+  private let recorderCommands = AsyncStream.makeStream(of: RecorderCommand.self)
+  //@ A nil element is a recording that failed to start.
+  private let finishedRecordings = AsyncStream.makeStream(of: Recording?.self)
   private let MinimumTranscriptionDuration = 1.0
   private var audioLevelTimer: Timer?
   private var settingsWindow: NSWindow?
@@ -128,9 +138,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, HotkeyReco
 
     Task {
       do {
-        self.whisperContext = try WhisperContext.createContext(path: modelPath)
-        self.recorder = try await Recorder(whisperContext: self.whisperContext!)
+        let whisperContext = try WhisperContext.createContext(path: modelPath)
+        let recorder = try await Recorder(whisperContext: whisperContext) { [weak self] in
+          Task { @MainActor [weak self] in self?.finishRecording() }
+        }
+        self.recorder = recorder
         logger.info("Whisper context and recorder created successfully")
+        Task { await self.runRecorderCommands(recorder) }
+        Task { await self.runTranscriptions(recorder) }
       } catch {
         logger.error("Error creating Whisper context: \(error.localizedDescription)")
       }
@@ -238,10 +253,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, HotkeyReco
   }
 
   private func startAudioLevelPulsing() {
+    stopAudioLevelPulsing()
     audioLevelTimer = Timer.scheduledTimer(withTimeInterval: 0.0333, repeats: true) { [weak self] _ in
       Task { @MainActor [weak self] in
         guard let self = self, let recorder = self.recorder else { return }
         let audioLevel = await recorder.getAudioLevel()
+        //@ The level can arrive after pulsing stops.
+        guard self.audioLevelTimer != nil else { return }
         var alpha = log2(1 + audioLevel * (64 - 1)) / log2(64)
         alpha = min(1.0, 0.3 + alpha)
         self.feedbackImageView?.alphaValue = CGFloat(alpha)
@@ -353,39 +371,91 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, HotkeyReco
 
   @objc func didTapStandby() {
     logger.debug("didTapStandby")
-    showFeedback(.transcribing)
-    statusItem.button?.image = standbyImage
-    statusItem.button?.cell?.isHighlighted = false
-
-    Task {
-      await recorder!.stopRecording()
-      if await recorder!.recordedDurationSeconds() > MinimumTranscriptionDuration {
-        lastTranscript = await recorder!.transcribe()
-        self.insertStringAtCursor(lastTranscript)
-      } else {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(lastTranscript, forType: .string)
-      }
-      showFeedback(nil)
-    }
+    finishRecording()
   }
 
   @objc func didTapRecording() {
     logger.debug("didTapRecording")
-    showFeedback(.recording)
+    guard !isRecording else { return }
+    guard recorder != nil else {
+      logger.error("Recorder is not ready")
+      NSSound.beep()
+      return
+    }
+
+    isRecording = true
     statusItem.button?.image = recordingImage
     statusItem.button?.appearsDisabled = false
     statusItem.button?.cell?.isHighlighted = true
+    updateFeedback()
+    recorderCommands.continuation.yield(.start)
+  }
 
-    Task {
-      do {
-        try await recorder?.startRecording()
-      } catch {
-        logger.error("Error starting recording: \(error.localizedDescription)")
+  private func finishRecording() {
+    guard isRecording else { return }
+    isRecording = false
+    pendingTranscriptions += 1
+    statusItem.button?.image = standbyImage
+    statusItem.button?.cell?.isHighlighted = false
+    updateFeedback()
+    recorderCommands.continuation.yield(.stop)
+  }
+
+  private func updateFeedback() {
+    if isRecording {
+      showFeedback(.recording)
+    } else if pendingTranscriptions > 0 {
+      showFeedback(.transcribing)
+    } else {
+      showFeedback(nil)
+    }
+  }
+
+  //@ Runs commands one at a time, so a stop always follows its start.
+  private func runRecorderCommands(_ recorder: Recorder) async {
+    for await command in recorderCommands.stream {
+      switch command {
+      case .start:
+        do {
+          try await recorder.startRecording()
+        } catch {
+          logger.error("Error starting recording: \(String(describing: error))")
+          finishRecording()
+        }
+      case .stop:
+        finishedRecordings.continuation.yield(await recorder.stopRecording())
       }
     }
   }
-  
+
+  //@ Transcribes in recording order, independently of any recording in progress.
+  private func runTranscriptions(_ recorder: Recorder) async {
+    for await recording in finishedRecordings.stream {
+      await handleFinishedRecording(recording, recorder)
+      pendingTranscriptions -= 1
+      updateFeedback()
+    }
+  }
+
+  private func handleFinishedRecording(_ recording: Recording?, _ recorder: Recorder) async {
+    guard let recording = recording else {
+      NSSound.beep()
+      return
+    }
+
+    if recording.duration > MinimumTranscriptionDuration {
+      lastTranscript = await recorder.transcribe(recording.samples)
+      insertStringAtCursor(lastTranscript)
+    } else if recording.samples.isEmpty && recording.elapsed > MinimumTranscriptionDuration {
+      logger.error("The microphone delivered no audio")
+      NSSound.beep()
+    } else {
+      //@ A short tap copies the last transcript.
+      NSPasteboard.general.clearContents()
+      NSPasteboard.general.setString(lastTranscript, forType: .string)
+    }
+  }
+
   @objc func appearanceChanged() {
     DispatchQueue.main.async { [weak self] in
       self?.updateFeedbackWindowAppearance()
