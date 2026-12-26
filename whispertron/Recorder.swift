@@ -9,7 +9,6 @@ private let whisperSampleRate = Double(WHISPER_SAMPLE_RATE)
 private let logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "Recorder")
 
 enum RecorderError: Error {
-  case microphonePermissionDenied
   case noInputDevice
   case inputDeviceChanged
   case unsupportedInputFormat
@@ -38,16 +37,12 @@ actor Recorder {
   private var activeRecording: ActiveRecording?
   private var wakeObserver: NSObjectProtocol?
 
+  //@ The app must already have microphone permission.
   //@ `onInterrupted` fires when the microphone is lost during a recording.
   //@ The caller must then call `stopRecording` to get the audio captured so far.
-  init(whisperContext: WhisperContext, onInterrupted: @escaping @Sendable () -> Void) async throws {
+  init(whisperContext: WhisperContext, onInterrupted: @escaping @Sendable () -> Void) async {
     self.whisperContext = whisperContext
     self.onInterrupted = onInterrupted
-
-    guard await requestMicrophonePermission() else {
-      throw RecorderError.microphonePermissionDenied
-    }
-
     observeWake()
   }
 

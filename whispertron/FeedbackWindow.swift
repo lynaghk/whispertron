@@ -3,6 +3,7 @@ import Cocoa
 enum FeedbackState {
   case recording
   case transcribing
+  case message(String)
 }
 
 //@ Overlay that matches the system volume and brightness indicators.
@@ -15,6 +16,7 @@ final class FeedbackWindow {
   private let audioLevel: () async -> Float
   private let window: NSWindow
   private let imageView: NSImageView
+  private let messageLabel: NSTextField
   private var audioLevelTimer: Timer?
 
   //@ While recording, the icon pulses with `audioLevel`, which ranges from 0 to 1.
@@ -37,6 +39,13 @@ final class FeedbackWindow {
     imageView.imageAlignment = .alignCenter
     imageView.imageScaling = .scaleProportionallyDown
 
+    messageLabel = NSTextField(wrappingLabelWithString: "")
+    messageLabel.alignment = .center
+    messageLabel.font = NSFont.systemFont(ofSize: 15, weight: .medium)
+    messageLabel.isSelectable = false
+    messageLabel.preferredMaxLayoutWidth = size - 32
+    messageLabel.translatesAutoresizingMaskIntoConstraints = false
+
     let visualEffectView = NSVisualEffectView(frame: frame)
     visualEffectView.material = .hudWindow
     visualEffectView.blendingMode = .behindWindow
@@ -45,6 +54,12 @@ final class FeedbackWindow {
     visualEffectView.layer?.cornerRadius = 15
     visualEffectView.layer?.masksToBounds = true
     visualEffectView.addSubview(imageView)
+    visualEffectView.addSubview(messageLabel)
+    NSLayoutConstraint.activate([
+      messageLabel.centerYAnchor.constraint(equalTo: visualEffectView.centerYAnchor),
+      messageLabel.leadingAnchor.constraint(equalTo: visualEffectView.leadingAnchor, constant: 16),
+      messageLabel.trailingAnchor.constraint(equalTo: visualEffectView.trailingAnchor, constant: -16),
+    ])
     window.contentView = visualEffectView
   }
 
@@ -60,12 +75,16 @@ final class FeedbackWindow {
       window.setFrameOrigin(NSPoint(x: screen.visibleFrame.midX - (size / 2), y: 140.0))
     }
 
+    messageLabel.stringValue = ""
     switch state {
     case .recording:
       setIcon("music.mic", description: "recording")
       startPulsing()
     case .transcribing:
       setIcon("pencil.and.outline", description: "transcribing")
+    case .message(let message):
+      imageView.image = nil
+      messageLabel.stringValue = message
     }
     updateAppearance()
     window.makeKeyAndOrderFront(nil)
@@ -73,7 +92,9 @@ final class FeedbackWindow {
 
   func updateAppearance() {
     let isDark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-    imageView.contentTintColor = isDark ? darkFg : lightFg
+    let color = isDark ? darkFg : lightFg
+    imageView.contentTintColor = color
+    messageLabel.textColor = color
   }
 
   private func setIcon(_ symbolName: String, description: String) {

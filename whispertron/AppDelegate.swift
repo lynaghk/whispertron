@@ -7,10 +7,16 @@ private enum RecorderCommand {
   case stop
 }
 
+private enum RecorderState {
+  case loadingModel
+  case ready(Recorder)
+  case failed(String)
+}
+
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate, HotkeyRecorderDelegate {
   private var statusItem: NSStatusItem!
-  private var recorder: Recorder?
+  private var recorderState = RecorderState.loadingModel
   private let logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "AppDelegate")
   private var hotKey: HotKey?
   
@@ -67,35 +73,50 @@ class AppDelegate: NSObject, NSApplicationDelegate, HotkeyRecorderDelegate {
     statusItem.button?.image = image
     setupMenus()
 
-    if !requestAccessibilityPermission() {
-      logger.error("Accessibility permission not granted, so text cannot be inserted")
-    }
+    Task { await setUpRecorder() }
+  }
 
+  //@ Asks for all permissions up front, while the model loads in the background.
+  private func setUpRecorder() async {
     guard
       let modelPath = Bundle.main.url(
         forResource: "model", withExtension: "bin", subdirectory: "models")?.path
     else {
-      logger.error("Could not find the model file")
+      setUpFailed("The speech model is missing from the app.")
       return
     }
 
-    Task {
-      do {
-        //@ Load off the main thread: macOS can take minutes to prepare a CoreML model on first use.
-        let whisperContext = try await Task.detached {
-          try WhisperContext.createContext(path: modelPath)
-        }.value
-        let recorder = try await Recorder(whisperContext: whisperContext) { [weak self] in
-          Task { @MainActor [weak self] in self?.finishRecording() }
-        }
-        self.recorder = recorder
-        logger.info("Whisper context and recorder created successfully")
-        Task { await self.runRecorderCommands(recorder) }
-        Task { await self.runTranscriptions(recorder) }
-      } catch {
-        logger.error("Error creating Whisper context: \(error.localizedDescription)")
-      }
+    logger.info("Loading model")
+    let modelLoading = Task.detached { try WhisperContext.createContext(path: modelPath) }
+
+    let microphoneAllowed = await requestMicrophonePermission()
+    if !requestAccessibilityPermission() {
+      logger.error("Accessibility permission not granted, so text cannot be inserted")
     }
+    guard microphoneAllowed else {
+      setUpFailed("Allow microphone access in System Settings, then reopen the app.")
+      return
+    }
+
+    do {
+      let recorder = await Recorder(whisperContext: try await modelLoading.value) { [weak self] in
+        Task { @MainActor [weak self] in self?.finishRecording() }
+      }
+      recorderState = .ready(recorder)
+      logger.info("Whisper context and recorder created successfully")
+      Task { await self.runRecorderCommands(recorder) }
+      Task { await self.runTranscriptions(recorder) }
+      //@ Hides the loading message if it is visible.
+      updateFeedback()
+    } catch {
+      setUpFailed("The speech model could not be loaded.")
+    }
+  }
+
+  private func setUpFailed(_ message: String) {
+    logger.error("Setup failed: \(message)")
+    recorderState = .failed(message)
+    updateFeedback()
   }
 
   //TODO: make this menu a microphone input selector?
@@ -152,15 +173,24 @@ class AppDelegate: NSObject, NSApplicationDelegate, HotkeyRecorderDelegate {
   @objc func didTapStandby() {
     logger.debug("didTapStandby")
     finishRecording()
+    //@ Hides any message that didTapRecording showed.
+    updateFeedback()
   }
 
   @objc func didTapRecording() {
     logger.debug("didTapRecording")
     guard !isRecording else { return }
-    guard recorder != nil else {
-      logger.error("Recorder is not ready")
-      NSSound.beep()
+    switch recorderState {
+    case .loadingModel:
+      logger.info("Model is still loading")
+      feedbackWindow.show(
+        .message("Optimizing CoreML model.\n\nThis may take a minute or two."))
       return
+    case .failed(let message):
+      feedbackWindow.show(.message(message))
+      return
+    case .ready:
+      break
     }
 
     isRecording = true
@@ -181,7 +211,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, HotkeyRecorderDelegate {
 
   private func makeFeedbackWindow() -> FeedbackWindow {
     FeedbackWindow { [weak self] in
-      guard let recorder = self?.recorder else { return 0 }
+      guard case .ready(let recorder)? = self?.recorderState else { return 0 }
       return await recorder.getAudioLevel()
     }
   }
