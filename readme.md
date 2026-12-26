@@ -45,6 +45,15 @@ Have a great day!
 
 # log
 
+## 2026 Dec 26 - Tidy
+
+- handle microphone changes without crashing / getting stuck on old mic or its recording settings
+- ask MacOS permissions prompts all on first run startup (rather than when, e.g., trying to type after you've already dictated)
+- show when CoreML encoder is still being optimized on first run (rather than just failing dictation silently)
+- show git commit and date in menu
+
+
+
 ## 2025 Dec 20 - Use CoreML model for better performance.
 
 Mixing the pre-built encoder on huggingface with a quantized version of the same model seems to work fine.
