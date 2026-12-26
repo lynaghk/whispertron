@@ -53,20 +53,31 @@ else
     unzip -d whisper_xcframework "$FRAMEWORK_FILE"
 fi
 
-xcodebuild -project whispertron.xcodeproj -scheme whispertron -configuration Release build ARCHS=arm64
+build() {
+    xcodebuild -project whispertron.xcodeproj -scheme whispertron -configuration Release ARCHS=arm64 "$@"
+}
 
-echo "you'll probably need to reset accessibility permissions before the build will work:"
-echo ""
-echo "    tccutil reset Accessibility com.keminglabs.whispertron"
-echo ""
-echo "then try running:"
-echo ""
-echo "    open ~/Library/Developer/Xcode/DerivedData/whispertron-*/Build/Products/Release/whispertron.app"
-echo ""
-echo "or copy to your app folder for usage:"
-echo ""
-echo "    ditto ~/Library/Developer/Xcode/DerivedData/whispertron-*/Build/Products/Release/whispertron.app /Applications/whispertron.app"
+build build
 
+#@ Ask Xcode for the exact path, because several DerivedData folders can match whispertron-*.
+APP="$(build -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -n 1)/whispertron.app"
+if [ ! -d "$APP" ]; then
+    echo "Could not find the built app at $APP" >&2
+    exit 1
+fi
 
+#@ The install command deletes the old app first, because ditto merges into an existing one.
+cat <<END
 
+To install or update, quit whispertron, then run:
 
+    rm -rf /Applications/whispertron.app && ditto "$APP" /Applications/whispertron.app
+
+If the app does not insert text, reset its accessibility permission, then reopen it and grant the permission again:
+
+    tccutil reset Accessibility com.keminglabs.whispertron
+
+To try the build without installing it:
+
+    open "$APP"
+END
