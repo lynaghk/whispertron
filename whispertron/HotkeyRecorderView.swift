@@ -15,6 +15,9 @@ class HotkeyRecorderView: NSView {
     
     // MARK: - Hotkey Data Structure
     struct Hotkey: Equatable {
+        //@ Ctrl+Shift+H
+        static let `default` = Hotkey(keyCode: 4, modifiers: [.control, .shift])
+        
         let keyCode: UInt32
         let modifiers: NSEvent.ModifierFlags
         
@@ -121,10 +124,6 @@ class HotkeyRecorderView: NSView {
     // MARK: - Public API
     func setHotkey(_ hotkey: Hotkey?) {
         currentHotkey = hotkey
-    }
-    
-    func getHotkey() -> Hotkey? {
-        return currentHotkey
     }
     
     func cancelRecording() {

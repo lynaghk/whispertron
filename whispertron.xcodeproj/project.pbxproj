@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		40F8346B2CA70F3A007DAA65 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F8346A2CA70F3A007DAA65 /* AppDelegate.swift */; };
-		40F8346D2CA70F3A007DAA65 /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F8346C2CA70F3A007DAA65 /* ViewController.swift */; };
 		40F8346F2CA70F3B007DAA65 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 40F8346E2CA70F3B007DAA65 /* Assets.xcassets */; };
 		40F8347C2CA71E4E007DAA65 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F8347B2CA71E4E007DAA65 /* main.swift */; };
 		40F834812CA724C8007DAA65 /* LibWhisper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F834802CA724C8007DAA65 /* LibWhisper.swift */; };
@@ -18,6 +17,9 @@
 		D73B39382DC6622E00F3B948 /* whisper.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = D73B39362DC6622E00F3B948 /* whisper.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		D7ECCB332CB9429E00558635 /* models in Resources */ = {isa = PBXBuildFile; fileRef = D7ECCB322CB9429E00558635 /* models */; };
 		D7ECCB3A2CB9BD4A00558635 /* HotKey in Frameworks */ = {isa = PBXBuildFile; productRef = D7ECCB392CB9BD4A00558635 /* HotKey */; };
+		5ED2BFA12E0E3DAF00CEAECF /* FeedbackWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ED2BEA12E0E3DAF00CEAECF /* FeedbackWindow.swift */; };
+		5ED2BFA22E0E3DAF00CEAECF /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ED2BEA22E0E3DAF00CEAECF /* SettingsWindow.swift */; };
+		5ED2BFA32E0E3DAF00CEAECF /* TextInsertion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ED2BEA32E0E3DAF00CEAECF /* TextInsertion.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -37,7 +39,6 @@
 /* Begin PBXFileReference section */
 		40F834672CA70F3A007DAA65 /* whispertron.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = whispertron.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		40F8346A2CA70F3A007DAA65 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		40F8346C2CA70F3A007DAA65 /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
 		40F8346E2CA70F3B007DAA65 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		40F8347B2CA71E4E007DAA65 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		40F834802CA724C8007DAA65 /* LibWhisper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibWhisper.swift; sourceTree = "<group>"; };
@@ -46,6 +47,9 @@
 		D73B39362DC6622E00F3B948 /* whisper.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = whisper.xcframework; path = "whisper_xcframework/build-apple/whisper.xcframework"; sourceTree = "<group>"; };
 		D7C3BEB12CBACF0E00AEB012 /* whispertron.entitlements */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.entitlements; path = whispertron.entitlements; sourceTree = "<group>"; };
 		D7ECCB322CB9429E00558635 /* models */ = {isa = PBXFileReference; lastKnownFileType = folder; name = models; path = whispertron/models; sourceTree = "<group>"; };
+		5ED2BEA12E0E3DAF00CEAECF /* FeedbackWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackWindow.swift; sourceTree = "<group>"; };
+		5ED2BEA22E0E3DAF00CEAECF /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
+		5ED2BEA32E0E3DAF00CEAECF /* TextInsertion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextInsertion.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -85,7 +89,9 @@
 				5ED2BE432E0E3DAF00CEAECF /* HotkeyRecorderView.swift */,
 				40F8347B2CA71E4E007DAA65 /* main.swift */,
 				40F8346A2CA70F3A007DAA65 /* AppDelegate.swift */,
-				40F8346C2CA70F3A007DAA65 /* ViewController.swift */,
+				5ED2BEA32E0E3DAF00CEAECF /* TextInsertion.swift */,
+				5ED2BEA22E0E3DAF00CEAECF /* SettingsWindow.swift */,
+				5ED2BEA12E0E3DAF00CEAECF /* FeedbackWindow.swift */,
 				40F8346E2CA70F3B007DAA65 /* Assets.xcassets */,
 				40F834802CA724C8007DAA65 /* LibWhisper.swift */,
 				40F834822CA72889007DAA65 /* Recorder.swift */,
@@ -182,8 +188,10 @@
 				40F834832CA72889007DAA65 /* Recorder.swift in Sources */,
 				40F834812CA724C8007DAA65 /* LibWhisper.swift in Sources */,
 				5ED2BE442E0E3DAF00CEAECF /* HotkeyRecorderView.swift in Sources */,
-				40F8346D2CA70F3A007DAA65 /* ViewController.swift in Sources */,
 				40F8346B2CA70F3A007DAA65 /* AppDelegate.swift in Sources */,
+				5ED2BFA32E0E3DAF00CEAECF /* TextInsertion.swift in Sources */,
+				5ED2BFA22E0E3DAF00CEAECF /* SettingsWindow.swift in Sources */,
+				5ED2BFA12E0E3DAF00CEAECF /* FeedbackWindow.swift in Sources */,
 				40F8347C2CA71E4E007DAA65 /* main.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
