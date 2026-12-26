@@ -67,6 +67,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, HotkeyRecorderDelegate {
     statusItem.button?.image = image
     setupMenus()
 
+    if !requestAccessibilityPermission() {
+      logger.error("Accessibility permission not granted, so text cannot be inserted")
+    }
+
     guard
       let modelPath = Bundle.main.url(
         forResource: "model", withExtension: "bin", subdirectory: "models")?.path

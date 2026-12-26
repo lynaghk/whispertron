@@ -12,8 +12,8 @@ Run:
 Then:
 
 - copy the app to your `/Applications/` folder
-- give it accessibility permissions
 - run it
+- give it microphone and accessibility permissions when it asks
 
 Hold down Control-Shift-H, say something, release Control-Shift-H, watch text appear.
 

@@ -1,4 +1,12 @@
+import ApplicationServices
 import Cocoa
+
+//@ Returns whether the app may send key events to other apps.
+//@ If it may not, macOS shows a prompt that links to the Accessibility settings.
+func requestAccessibilityPermission() -> Bool {
+  let promptKey = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+  return AXIsProcessTrustedWithOptions([promptKey: true] as CFDictionary)
+}
 
 //@ Types into the focused app via synthetic key events.
 //@ Translated from espanso's injectString function.
