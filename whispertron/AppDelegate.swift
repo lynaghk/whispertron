@@ -43,7 +43,7 @@ extension NSColor {
 }
 
 @MainActor
-class AppDelegate: NSObject, NSApplicationDelegate, HotkeyRecorderDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, HotkeyRecorderDelegate {
   private var statusItem: NSStatusItem!
   private var whisperContext: WhisperContext?
   private var recorder: Recorder?
@@ -312,6 +312,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, HotkeyRecorderDelegate {
     settingsWindow?.title = "Whispertron Settings"
     settingsWindow?.center()
     settingsWindow?.isReleasedWhenClosed = false
+    settingsWindow?.delegate = self
     
     // Create content view
     let contentView = NSView(frame: NSRect(x: 0, y: 0, width: windowWidth, height: windowHeight))
@@ -343,7 +344,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, HotkeyRecorderDelegate {
   }
   
   @objc func closeSettings() {
-    settingsWindow?.orderOut(nil)
+    settingsWindow?.close()
+  }
+
+  func windowWillClose(_ notification: Notification) {
+    hotkeyRecorderView?.cancelRecording()
   }
 
   @objc func didTapStandby() {

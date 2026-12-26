@@ -59,7 +59,6 @@ class HotkeyRecorderView: NSView {
     
     // Event monitoring
     private var localEventMonitor: Any?
-    private var globalEventMonitor: Any?
     
     // MARK: - Initialization
     override init(frame frameRect: NSRect) {
@@ -73,11 +72,7 @@ class HotkeyRecorderView: NSView {
     }
     
     deinit {
-        // Clean up event monitors
         if let monitor = localEventMonitor {
-            NSEvent.removeMonitor(monitor)
-        }
-        if let monitor = globalEventMonitor {
             NSEvent.removeMonitor(monitor)
         }
     }
@@ -132,6 +127,10 @@ class HotkeyRecorderView: NSView {
         return currentHotkey
     }
     
+    func cancelRecording() {
+        stopRecording()
+    }
+    
     // MARK: - Recording Control
     @objc private func recordButtonClicked() {
         if isRecording {
@@ -156,13 +155,7 @@ class HotkeyRecorderView: NSView {
             return self?.handleRecordingEvent(event)
         }
         
-        // Start global event monitoring (when app doesn't have focus)
-        globalEventMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
-            self?.logger.info("🌍 Global event: \(event.type.rawValue), keyCode: \(event.keyCode)")
-            _ = self?.handleRecordingEvent(event)
-        }
-        
-        logger.info("Event monitors active")
+        logger.info("Event monitor active")
         
         // Make this view first responder to capture Escape key
         window?.makeFirstResponder(self)
@@ -173,19 +166,18 @@ class HotkeyRecorderView: NSView {
         
         isRecording = false
         
-        if let monitor = localEventMonitor {
-            NSEvent.removeMonitor(monitor)
-            localEventMonitor = nil
-        }
-        
-        if let monitor = globalEventMonitor {
-            NSEvent.removeMonitor(monitor)
-            globalEventMonitor = nil
-        }
+        removeEventMonitor()
         
         logger.info("Recording stopped")
         delegate?.hotkeyRecorderDidStopRecording(self)
         delegate?.hotkeyRecorderDidCancelRecording(self)
+    }
+    
+    private func removeEventMonitor() {
+        if let monitor = localEventMonitor {
+            NSEvent.removeMonitor(monitor)
+            localEventMonitor = nil
+        }
     }
     
     // MARK: - Event Handling
@@ -216,15 +208,7 @@ class HotkeyRecorderView: NSView {
         currentHotkey = hotkey
         isRecording = false
         
-        // Clean up monitors
-        if let monitor = localEventMonitor {
-            NSEvent.removeMonitor(monitor)
-            localEventMonitor = nil
-        }
-        if let monitor = globalEventMonitor {
-            NSEvent.removeMonitor(monitor)
-            globalEventMonitor = nil
-        }
+        removeEventMonitor()
         
         // Notify delegate
         logger.info("Recorded hotkey: \(hotkey.displayString)")
