@@ -2,6 +2,7 @@ import Cocoa
 import HotKey
 import os
 
+@MainActor
 protocol HotkeyRecorderDelegate: AnyObject {
     func hotkeyRecorder(_ recorder: HotkeyRecorderView, didRecord hotkey: HotkeyRecorderView.Hotkey)
     func hotkeyRecorderDidCancelRecording(_ recorder: HotkeyRecorderView)

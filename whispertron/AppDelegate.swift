@@ -42,6 +42,7 @@ extension NSColor {
   }
 }
 
+@MainActor
 class AppDelegate: NSObject, NSApplicationDelegate, HotkeyRecorderDelegate {
   private var statusItem: NSStatusItem!
   private var whisperContext: WhisperContext?
@@ -238,15 +239,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, HotkeyRecorderDelegate {
 
   private func startAudioLevelPulsing() {
     audioLevelTimer = Timer.scheduledTimer(withTimeInterval: 0.0333, repeats: true) { [weak self] _ in
-      guard let self = self, let recorder = self.recorder else { return }
-      
-      Task {
+      Task { @MainActor [weak self] in
+        guard let self = self, let recorder = self.recorder else { return }
         let audioLevel = await recorder.getAudioLevel()
-        DispatchQueue.main.async {
-          var alpha = log2(1 + audioLevel * (64 - 1)) / log2(64)
-          alpha = min(1.0, 0.3 + alpha)
-          self.feedbackImageView?.alphaValue = CGFloat(alpha)
-        }
+        var alpha = log2(1 + audioLevel * (64 - 1)) / log2(64)
+        alpha = min(1.0, 0.3 + alpha)
+        self.feedbackImageView?.alphaValue = CGFloat(alpha)
       }
     }
   }

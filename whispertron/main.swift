@@ -1,7 +1,8 @@
 import Cocoa
 
 let app = NSApplication.shared
-let delegate = AppDelegate()
+//@ Top-level code runs on the main thread, but the compiler does not infer that.
+let delegate = MainActor.assumeIsolated { AppDelegate() }
 app.delegate = delegate
 
 _ = NSApplicationMain(CommandLine.argc, CommandLine.unsafeArgv)
