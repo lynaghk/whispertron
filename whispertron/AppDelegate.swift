@@ -138,7 +138,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, HotkeyReco
 
     Task {
       do {
-        let whisperContext = try WhisperContext.createContext(path: modelPath)
+        //@ Load off the main thread: macOS can take minutes to prepare a CoreML model on first use.
+        let whisperContext = try await Task.detached {
+          try WhisperContext.createContext(path: modelPath)
+        }.value
         let recorder = try await Recorder(whisperContext: whisperContext) { [weak self] in
           Task { @MainActor [weak self] in self?.finishRecording() }
         }

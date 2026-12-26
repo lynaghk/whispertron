@@ -4,6 +4,16 @@ set -e
 
 cd "$(dirname "$0")"
 
+#@ Download to a temporary file first, so an interrupted download is never mistaken for a finished one.
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+download() {
+    curl -fL -o "$TMP_DIR/download" "$1"
+    mv "$TMP_DIR/download" "$2"
+}
+
+
 mkdir -p whispertron/models/
 #MODEL="ggml-base.en"
 #MODEL="ggml-large-v3-turbo-q5_0"
@@ -11,22 +21,25 @@ MODEL="ggml-small.en-q5_1"
 ENCODER="ggml-small.en-encoder"
 
 
-
 MODEL_FILE_PATH="whispertron/models/model.bin"
 if [ -f "$MODEL_FILE_PATH" ]; then
     echo "Whisper model already downloaded."
 else
     echo "Downloading Whisper model."
-    curl -L -o "$MODEL_FILE_PATH" "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$MODEL.bin?download=true"
+    download "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$MODEL.bin?download=true" "$MODEL_FILE_PATH"
 fi
 
 
-ENCODER_FILE_PATH="whispertron/models/model-encoder.mlmodelc"
-if [ -d "$ENCODER_FILE_PATH" ]; then
+#@ whisper.cpp derives this path from the model path: model.bin -> model-encoder.mlmodelc
+ENCODER_PATH="whispertron/models/model-encoder.mlmodelc"
+if [ -d "$ENCODER_PATH" ]; then
     echo "Whisper encoder model already downloaded."
 else
     echo "Downloading Whisper encoder model."
-    curl -L -o "$ENCODER_FILE_PATH" "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$ENCODER.mlmodelc.zip?download=true"
+    download "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$ENCODER.mlmodelc.zip?download=true" "$TMP_DIR/encoder.zip"
+    unzip -q -d "$TMP_DIR" "$TMP_DIR/encoder.zip"
+    rm -f "$ENCODER_PATH"
+    mv "$TMP_DIR/$ENCODER.mlmodelc" "$ENCODER_PATH"
 fi
 
 
@@ -35,7 +48,7 @@ if [ -f "$FRAMEWORK_FILE" ]; then
     echo "Whisper framework already downloaded."
 else
     echo "Downloading Whisper xcframework."
-    curl -L -o "$FRAMEWORK_FILE" "https://github.com/ggml-org/whisper.cpp/releases/download/v1.8.2/whisper-v1.8.2-xcframework.zip"
+    download "https://github.com/ggml-org/whisper.cpp/releases/download/v1.8.2/whisper-v1.8.2-xcframework.zip" "$FRAMEWORK_FILE"
     rm -rf whisper_xcframework
     unzip -d whisper_xcframework "$FRAMEWORK_FILE"
 fi
