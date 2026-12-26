@@ -102,8 +102,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, HotkeyRecorderDelegate {
   func setupMenus() {
     let menu = NSMenu()
 
-    let about = NSMenuItem(title: "About", action: #selector(openAbout), keyEquivalent: "")
+    let about = NSMenuItem(title: "About Whispertron", action: #selector(openAbout), keyEquivalent: "")
     menu.addItem(about)
+
+    //@ An item without an action is disabled.
+    menu.addItem(NSMenuItem(title: buildDescription(), action: nil, keyEquivalent: ""))
 
     menu.addItem(NSMenuItem.separator())
 
@@ -125,6 +128,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, HotkeyRecorderDelegate {
       NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
 
     statusItem.menu = menu
+  }
+
+  private func buildDescription() -> String {
+    //@ Only build.sh sets this value, so it is empty in builds from the Xcode app.
+    guard
+      let build = Bundle.main.object(forInfoDictionaryKey: "WhispertronBuild") as? String,
+      !build.isEmpty
+    else { return "Development build" }
+    return build
   }
 
   @objc func openAbout() {

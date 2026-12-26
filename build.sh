@@ -53,8 +53,11 @@ else
     unzip -d whisper_xcframework "$FRAMEWORK_FILE"
 fi
 
+#@ Info.plist includes this value, and the app shows it in its menu: 2026-12-26-abc1234
+BUILD="$(date +%Y-%m-%d)-$(git describe --always --dirty --exclude '*' 2>/dev/null || echo unknown)"
+
 build() {
-    xcodebuild -project whispertron.xcodeproj -scheme whispertron -configuration Release ARCHS=arm64 "$@"
+    xcodebuild -project whispertron.xcodeproj -scheme whispertron -configuration Release ARCHS=arm64 WHISPERTRON_BUILD="$BUILD" "$@"
 }
 
 build build
